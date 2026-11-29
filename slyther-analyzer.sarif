@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Slyther Analyzer",
+          "version": "1.0.1",
+          "rules": [
+            {
+              "id": "SLYTHER-BTC-001",
+              "name": "SLYTHER-BTC-001",
+              "shortDescription": {
+                "text": "Weak Bitcoin script pattern"
+              },
+              "fullDescription": {
+                "text": "Verify Bitcoin script branching and signature checks carefully."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "SLYTHER-COSMOS-001",
+              "name": "SLYTHER-COSMOS-001",
+              "shortDescription": {
+                "text": "Unchecked bech32 address conversion"
+              },
+              "fullDescription": {
+                "text": "Address conversion errors should be handled before the value is used."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "SLYTHER-EVM-001",
+              "name": "SLYTHER-EVM-001",
+              "shortDescription": {
+                "text": "Transaction origin used for authorization"
+              },
+              "fullDescription": {
+                "text": "tx.origin is unsuitable for authorization because intermediary contracts can trigger calls."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "SLYTHER-BTC-001",
+          "level": "warning",
+          "message": {
+            "text": "Weak Bitcoin script pattern: Verify Bitcoin script branching and signature checks carefully."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "benchmarks/bitcoin_script.py"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SLYTHER-BTC-001",
+          "level": "warning",
+          "message": {
+            "text": "Weak Bitcoin script pattern: Verify Bitcoin script branching and signature checks carefully."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "benchmarks/bitcoin_script.py"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SLYTHER-COSMOS-001",
+          "level": "warning",
+          "message": {
+            "text": "Unchecked bech32 address conversion: Address conversion errors should be handled before the value is used."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "benchmarks/cosmos_address.go"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SLYTHER-EVM-001",
+          "level": "warning",
+          "message": {
+            "text": "Transaction origin used for authorization: tx.origin is unsuitable for authorization because intermediary contracts can trigger calls."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "benchmarks/evm_tx_origin.sol"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

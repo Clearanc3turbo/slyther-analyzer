@@ -45,6 +45,10 @@ or authorization-context analysis.
   relative artifact paths.
 - The final audit entry is marked verified and its output SHA-256 matches the
   saved SARIF file.
+- Ran the documented `scan benchmarks` and `agent benchmarks` commands as a
+  smoke test. Each reported 4 benchmark matches and returned exit status `1`
+  because findings were present. Their audit records and agent SARIF output are
+  saved at the repository root as `audit.jsonl` and `slyther-analyzer.sarif`.
 
 ## Artifacts and integrity
 
