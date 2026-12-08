@@ -20,7 +20,7 @@ mcp = FastMCP(
 
 
 @mcp.tool()
-def scan_target(target: str, include_tests: bool = False) -> dict:
+def scan_target(target: str, include_tests: bool = True) -> dict:
     """Scan a file or directory and return findings as structured data."""
     path = Path(target)
     if not path.exists():
@@ -39,6 +39,7 @@ def scan_target(target: str, include_tests: bool = False) -> dict:
                 "path": finding.path,
                 "line": finding.line,
                 "level": finding.level,
+                "confidence": finding.confidence,
                 "message": finding.message,
             }
             for finding in findings
@@ -52,7 +53,7 @@ def scan_changed_files(
     target: str,
     base: str | None = None,
     head: str | None = None,
-    include_tests: bool = False,
+    include_tests: bool = True,
 ) -> dict:
     """Scan source files changed between two Git revisions."""
     path = Path(target)
@@ -84,6 +85,7 @@ def scan_changed_files(
                 "path": finding.path,
                 "line": finding.line,
                 "level": finding.level,
+                "confidence": finding.confidence,
                 "message": finding.message,
             }
             for finding in findings
@@ -97,8 +99,8 @@ def agent_status() -> dict:
     """Return capabilities and supported source ecosystems."""
     status = {
         "name": "Slyther Security Agent",
-        "supported_ecosystems": ["EVM", "Cosmos SDK"],
-        "supported_extensions": [".sol", ".go"],
+        "supported_ecosystems": ["EVM", "Cosmos SDK", "Bitcoin"],
+        "supported_extensions": [".sol", ".go", ".py", ".rs", ".js", ".ts"],
         "actions": ["scan_target", "scan_changed_files"],
     }
     audit("mcp.agent_status", "success", metadata=status)

@@ -85,12 +85,142 @@ def test_cli_returns_two_for_missing_target(tmp_path):
     assert main(["scan", str(tmp_path / "missing.sol")]) == 2
 
 
-def test_benchmark_directory_reports_supported_ecosystems():
+def test_benchmark_directory_reports_all_supported_ecosystems():
     findings = scan_path("benchmarks")
     rule_ids = {finding.rule_id for finding in findings}
     assert "SLYTHER-EVM-001" in rule_ids
     assert "SLYTHER-COSMOS-001" in rule_ids
-    assert len(findings) == 2
+    assert "SLYTHER-BTC-001" in rule_ids
+    assert len(findings) == 4
+
+
+@pytest.mark.parametrize(
+    "suffix,source",
+    [
+        (".py", "script = OP_CHECKSIG\n"),
+        (".rs", "fn script() { let check = OP_CHECKSIG; }\n"),
+        (".js", "const script = OP_CHECKSIG;\n"),
+        (".ts", "const script: number = OP_CHECKSIG;\n"),
+    ],
+)
+def test_bitcoin_rule_covers_every_previously_supported_language(
+    tmp_path,
+    suffix,
+    source,
+):
+    source_path = tmp_path / f"script{suffix}"
+    source_path.write_text(source, encoding="utf-8")
+
+    findings = scan_path(source_path)
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "SLYTHER-BTC-001"
+    assert findings[0].level == "note"
+    assert findings[0].confidence == "low"
+
+
+def test_cosmos_begin_block_rule_is_retained_as_low_confidence_note(tmp_path):
+    source = tmp_path / "module.go"
+    source.write_text(
+        "package module\n"
+        "func BeginBlocker(ctx Context) {\n"
+        "    // handler implementation\n"
+        "}\n",
+        encoding="utf-8",
+    )
+
+    findings = scan_path(source)
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "SLYTHER-COSMOS-002"
+    assert findings[0].level == "note"
+    assert findings[0].confidence == "low"
+
+
+def test_language_lexers_ignore_comments_and_raw_or_template_strings(tmp_path):
+    sources = {
+        "bitcoin.py": (
+            "# OP_VERIFY is only a comment\n"
+            "note = '''OP_CHECKSIG and OP_VERIFY are documentation'''\n"
+            "script = OP_CHECKSIG\n"
+        ),
+        "bitcoin.rs": (
+            "/* OP_VERIFY /* OP_CHECKSIG */ */\n"
+            'const NOTE: &str = r###"content "OP_CHECKSIG" in raw string"###;\n'
+            "fn script<'a>() { let check = OP_VERIFY; }\n"
+        ),
+        "bitcoin.js": (
+            "const note = `string with \\\"OP_CHECKSIG\\\"`;\n"
+            "const script = OP_CHECKSIG;\n"
+        ),
+    }
+    for name, source in sources.items():
+        (tmp_path / name).write_text(source, encoding="utf-8")
+
+    findings = scan_path(tmp_path)
+
+    assert [(Path(finding.path).name, finding.line) for finding in findings] == [
+        ("bitcoin.js", 2),
+        ("bitcoin.py", 3),
+        ("bitcoin.rs", 3),
+    ]
+
+
+def test_external_value_transfer_is_reported_as_wrapper_review(tmp_path):
+    source = tmp_path / "Vault.sol"
+    source.write_text(
+        "contract Vault {\n"
+        "    function withdraw() external {\n"
+        "        payable(msg.sender).call{value: 1}('');\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+
+    findings = scan_path(source)
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "SLYTHER-EVM-004"
+    assert findings[0].level == "note"
+    assert findings[0].confidence == "low"
+
+
+@pytest.mark.parametrize(
+    "suffix,source",
+    [
+        (".py", 'socket.bind(("0.0.0.0", 8545))\n'),
+        (".rs", 'TcpListener::bind("0.0.0.0:8545");\n'),
+        (".go", 'net.Listen("tcp", "0.0.0.0:8545")\n'),
+        (".js", 'server.listen(8545, "0.0.0.0");\n'),
+        (".ts", 'server.listen(8545, "::");\n'),
+    ],
+)
+def test_public_network_binds_are_reported_for_review(
+    tmp_path,
+    suffix,
+    source,
+):
+    source_path = tmp_path / f"server{suffix}"
+    source_path.write_text(source, encoding="utf-8")
+
+    findings = scan_path(source_path)
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "SLYTHER-NET-001"
+    assert findings[0].level == "note"
+    assert findings[0].confidence == "low"
+
+
+def test_network_rule_ignores_comments_strings_and_localhost(tmp_path):
+    source = tmp_path / "server.js"
+    source.write_text(
+        '// server.listen(8545, "0.0.0.0");\n'
+        'const note = \'server.listen(8545, "0.0.0.0")\';\n'
+        'server.listen(8545, "127.0.0.1");\n',
+        encoding="utf-8",
+    )
+
+    assert scan_path(source) == []
 
 
 def test_scanner_ignores_comments_strings_and_declarations(tmp_path):
@@ -137,7 +267,7 @@ def test_scanner_distinguishes_ignored_cosmos_error_from_checked_result(tmp_path
     assert [finding.line for finding in findings] == [8, 11]
 
 
-def test_directory_scan_excludes_test_fixtures_unless_requested(tmp_path):
+def test_directory_scan_includes_test_fixtures_by_default(tmp_path):
     production = tmp_path / "contracts" / "Vault.sol"
     foundry_test = tmp_path / "contracts" / "Vault.t.sol"
     fixture = tmp_path / "testdata" / "Vulnerable.sol"
@@ -150,24 +280,36 @@ def test_directory_scan_excludes_test_fixtures_unless_requested(tmp_path):
     )
     fixture.write_text("contract Fixture { function f() external { require(tx.origin == owner); } }", encoding="utf-8")
 
+    assert len(scan_path(tmp_path)) == 3
+    assert len(scan_path(tmp_path, include_tests=False)) == 1
+
+
+def test_directory_scan_includes_benchmarks_by_default(tmp_path):
+    benchmark = tmp_path / "benchmarks" / "Example.sol"
+    benchmark.parent.mkdir()
+    benchmark.write_text(
+        "contract Example { function f() external { require(tx.origin == owner); } }",
+        encoding="utf-8",
+    )
+
     assert len(scan_path(tmp_path)) == 1
-    assert len(scan_path(tmp_path, include_tests=True)) == 3
-
-
-def test_directory_scan_excludes_benchmarks_but_explicit_scan_includes_them(tmp_path):
-    benchmark = tmp_path / "benchmarks" / "Example.sol"
-    benchmark.parent.mkdir()
-    benchmark.write_text(
-        "contract Example { function f() external { require(tx.origin == owner); } }",
-        encoding="utf-8",
-    )
-
-    assert scan_path(tmp_path) == []
+    assert scan_path(tmp_path, include_tests=False) == []
     assert len(scan_path(benchmark.parent)) == 1
-    assert len(scan_path(tmp_path, include_tests=True)) == 1
 
 
-def test_cli_include_tests_scans_benchmark_directories(tmp_path):
+def test_exclude_tests_applies_to_explicit_test_file(tmp_path):
+    test_file = tmp_path / "tests" / "Example.t.sol"
+    test_file.parent.mkdir()
+    test_file.write_text(
+        "contract Example { function f() external { require(tx.origin == owner); } }",
+        encoding="utf-8",
+    )
+
+    assert len(scan_path(test_file)) == 1
+    assert scan_path(test_file, include_tests=False) == []
+
+
+def test_cli_exclude_tests_skips_benchmark_directories(tmp_path):
     benchmark = tmp_path / "benchmarks" / "Example.sol"
     benchmark.parent.mkdir()
     benchmark.write_text(
@@ -175,8 +317,28 @@ def test_cli_include_tests_scans_benchmark_directories(tmp_path):
         encoding="utf-8",
     )
 
-    assert main(["scan", str(tmp_path)]) == 0
-    assert main(["scan", str(tmp_path), "--include-tests"]) == 1
+    assert main(["scan", str(tmp_path)]) == 1
+    assert main(["scan", str(tmp_path), "--exclude-tests"]) == 0
+
+
+def test_note_findings_do_not_fail_warning_gate(tmp_path):
+    script = tmp_path / "script.py"
+    script.write_text("script = OP_CHECKSIG\n", encoding="utf-8")
+    output = tmp_path / "findings.sarif"
+
+    assert main(
+        [
+            "agent",
+            str(script),
+            "--output",
+            str(output),
+            "--fail-on",
+            "warning",
+        ]
+    ) == 0
+    finding = json.loads(output.read_text(encoding="utf-8"))["runs"][0]["results"][0]
+    assert finding["level"] == "note"
+    assert finding["properties"]["confidence"] == "low"
 
 
 def test_changed_file_discovery_respects_test_exclusion(tmp_path, monkeypatch):
@@ -206,11 +368,11 @@ def test_changed_file_discovery_respects_test_exclusion(tmp_path, monkeypatch):
         run_git,
     )
 
-    assert agent.changed_source_files(tmp_path) == [production]
-    assert agent.changed_source_files(tmp_path, include_tests=True) == [
+    assert agent.changed_source_files(tmp_path) == [
         production,
         fixture,
     ]
+    assert agent.changed_source_files(tmp_path, include_tests=False) == [production]
 
 
 def test_scan_fails_explicitly_for_invalid_source_encoding(tmp_path):

@@ -7,8 +7,8 @@ Open-source Python static security scanner for smart contract and blockchain cod
 ```bash
 pip install slyther-analyzer
 slyther-analyzer scan benchmarks --format sarif --output results.sarif
-# Include test, fixture, and testdata directories when needed
-slyther-analyzer scan . --include-tests --format sarif --output all-code.sarif
+# Optional production-only scan
+slyther-analyzer scan . --exclude-tests --format sarif --output production.sarif
 pytest
 ```
 
@@ -20,12 +20,13 @@ pip install "slyther-analyzer[mcp]"
 
 Python 3.10 through 3.14 are supported and tested runtimes. The CLI uses exit code `0`
 for a clean scan, `1` when findings are present, and `2` for invalid targets.
-Directory scans exclude `test`, `tests`, `testdata`, `fixtures`, `benchmarks`, and
-`__tests__` directories by default; `--include-tests` scans them. Explicit file targets
-are always scanned. Rules operate on Solidity and Go source, ignore comments and string
-literals, and report heuristic review candidates rather than proving exploitability.
-Foundry Solidity test files ending in `.t.sol` are also excluded from directory scans
-unless test inclusion is enabled.
+Directory scans include tests, fixtures, and benchmarks by default, preserving the
+original full-tree coverage. Use `--exclude-tests` for a production-only scan. Rules
+cover Solidity, Go, Python, Rust, JavaScript, and TypeScript. Findings are heuristic
+review candidates, not proof of exploitability.
+The analyzer also flags raw Solidity value transfers for reentrancy-wrapper review
+and wildcard network binds for authentication/firewall review. It reports these
+patterns; it does not rewrite contracts or secure a running node or network.
 
 ## GitHub Actions Agent
 

@@ -33,7 +33,14 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument(
         "--include-tests",
         action="store_true",
-        help="include files under test, fixture, and testdata directories",
+        default=True,
+        help=argparse.SUPPRESS,
+    )
+    scan.add_argument(
+        "--exclude-tests",
+        dest="include_tests",
+        action="store_false",
+        help="skip test, fixture, benchmark, and testdata directories",
     )
 
     agent = subcommands.add_parser(
@@ -51,7 +58,14 @@ def build_parser() -> argparse.ArgumentParser:
     agent.add_argument(
         "--include-tests",
         action="store_true",
-        help="include files under test, fixture, and testdata directories",
+        default=True,
+        help=argparse.SUPPRESS,
+    )
+    agent.add_argument(
+        "--exclude-tests",
+        dest="include_tests",
+        action="store_false",
+        help="skip test, fixture, benchmark, and testdata directories",
     )
     agent.add_argument(
         "--output",
@@ -129,9 +143,16 @@ def main(argv: list[str] | None = None) -> int:
         write_github_outputs(str(output), findings)
         emit_github_annotations(findings)
 
-        should_fail = args.fail_on != "none" and bool(findings)
-        if should_fail and args.fail_on == "error":
-            should_fail = any(finding.level == "error" for finding in findings)
+        should_fail = (
+            args.fail_on == "error"
+            and any(finding.level == "error" for finding in findings)
+        ) or (
+            args.fail_on == "warning"
+            and any(
+                finding.level in {"warning", "error"}
+                for finding in findings
+            )
+        )
         status = 1 if should_fail else 0
         audit(
             "cli.agent",

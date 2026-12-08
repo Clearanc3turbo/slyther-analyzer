@@ -6,17 +6,17 @@ import subprocess
 
 from .logging import audit
 
-from .scanner import Finding, is_test_source, scan_path
+from .scanner import SOURCE_SUFFIXES, Finding, is_test_source, scan_path
 
 
-SUPPORTED_SUFFIXES = {".sol", ".go"}
+SUPPORTED_SUFFIXES = SOURCE_SUFFIXES
 
 
 def changed_source_files(
     repository: Path,
     base: str | None = None,
     head: str | None = None,
-    include_tests: bool = False,
+    include_tests: bool = True,
 ) -> list[Path]:
     """Return source files changed between Git revisions."""
     head = head or "HEAD"
@@ -59,7 +59,7 @@ def scan_agent_target(
     changed_only: bool = False,
     base: str | None = None,
     head: str | None = None,
-    include_tests: bool = False,
+    include_tests: bool = True,
 ) -> list[Finding]:
     """Scan a target, optionally restricting results to changed source files."""
     root = Path(target)
@@ -84,19 +84,21 @@ def markdown_summary(findings: list[Finding]) -> str:
     if not findings:
         return "## Slyther Agent\n\nNo security findings detected."
 
+    review_count = len(findings)
     lines = [
         "## Slyther Agent",
         "",
-        f"Found **{len(findings)}** potential security issue(s).",
+        f"Found **{review_count}** security review item(s).",
         "",
-        "| Severity | Location | Rule | Finding |",
-        "| --- | --- | --- | --- |",
+        "| Level | Confidence | Location | Rule | Finding |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for finding in findings:
         location = f"{finding.path}:{finding.line}"
         finding_text = finding.message.replace("|", "\\|").replace("\n", " ")
         lines.append(
-            f"| {finding.level} | `{location}` | `{finding.rule_id}` | {finding_text} |"
+            f"| {finding.level} | {finding.confidence} | `{location}` | "
+            f"`{finding.rule_id}` | {finding_text} |"
         )
     return "\n".join(lines)
 
@@ -134,7 +136,11 @@ def write_github_summary(findings: list[Finding]) -> None:
 
 def emit_github_annotations(findings: list[Finding]) -> None:
     for finding in findings:
-        command = "error" if finding.level == "error" else "warning"
+        command = {
+            "error": "error",
+            "warning": "warning",
+            "note": "notice",
+        }.get(finding.level, "warning")
         print(
             f"::{command} file={finding.path},line={finding.line},"
             f"title={finding.rule_id}::{finding.message}"
