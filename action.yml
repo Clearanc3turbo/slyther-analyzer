@@ -1,6 +1,6 @@
 name: Slyther Analyzer
 
-description: Scan EVM, Cosmos SDK, and Bitcoin source code and emit SARIF v2.1.0
+description: Scan Solidity and Go source code and emit SARIF v2.1.0
 author: Daniel James Reid
 
 inputs:
@@ -20,6 +20,10 @@ inputs:
     description: Scan only files changed since the base revision
     required: false
     default: "true"
+  include-tests:
+    description: Include test, fixture, benchmark, and testdata directories
+    required: false
+    default: "false"
 
 outputs:
   sarif:
@@ -45,6 +49,7 @@ runs:
         SLYTHER_BASE: ${{ github.event.pull_request.base.sha }}
         SLYTHER_HEAD: ${{ github.event.pull_request.head.sha }}
         SLYTHER_CHANGED_ONLY: ${{ inputs.changed-only }}
+        SLYTHER_INCLUDE_TESTS: ${{ inputs.include-tests }}
       run: |
         set +e
         args=(agent "$SLYTHER_TARGET" --output "$SLYTHER_OUTPUT" --fail-on "$SLYTHER_FAIL_ON")
@@ -56,6 +61,9 @@ runs:
         fi
         if [ "$SLYTHER_CHANGED_ONLY" = "true" ]; then
           args+=(--changed-only)
+        fi
+        if [ "$SLYTHER_INCLUDE_TESTS" = "true" ]; then
+          args+=(--include-tests)
         fi
         slyther-analyzer "${args[@]}"
         status=$?

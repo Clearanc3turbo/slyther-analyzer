@@ -7,6 +7,8 @@ Open-source Python static security scanner for smart contract and blockchain cod
 ```bash
 pip install slyther-analyzer
 slyther-analyzer scan benchmarks --format sarif --output results.sarif
+# Include test, fixture, and testdata directories when needed
+slyther-analyzer scan . --include-tests --format sarif --output all-code.sarif
 pytest
 ```
 
@@ -18,6 +20,12 @@ pip install "slyther-analyzer[mcp]"
 
 Python 3.10 through 3.14 are supported and tested runtimes. The CLI uses exit code `0`
 for a clean scan, `1` when findings are present, and `2` for invalid targets.
+Directory scans exclude `test`, `tests`, `testdata`, `fixtures`, `benchmarks`, and
+`__tests__` directories by default; `--include-tests` scans them. Explicit file targets
+are always scanned. Rules operate on Solidity and Go source, ignore comments and string
+literals, and report heuristic review candidates rather than proving exploitability.
+Foundry Solidity test files ending in `.t.sol` are also excluded from directory scans
+unless test inclusion is enabled.
 
 ## GitHub Actions Agent
 
@@ -28,6 +36,7 @@ Use the repository as an agent in pull requests or pushes:
   with:
     target: .
     output: slyther-analyzer.sarif
+    include-tests: true # Optional: scan tests, fixtures, benchmarks, and testdata
 ```
 
 The agent scans changed source files on pull requests, writes a GitHub Step Summary,
@@ -61,7 +70,7 @@ finding counts, and a `verified` success marker.
 ## Layout
 
 - `src/slyther_analyzer/` — CLI entry point, heuristic rule scanner, and SARIF v2.1.0 emitter.
-- `benchmarks/` — Synthetic benchmark fixtures and expected results.
+- `benchmarks/` — Synthetic EVM and Cosmos benchmark fixtures and expected results.
 - `action.yml` and `.github/workflows/slyther-analyzer.yml` — GitHub Action and PR scanning workflow.
 - `tests/` — Regression tests for benchmark detection, SARIF structure, and CLI exit codes.
 
