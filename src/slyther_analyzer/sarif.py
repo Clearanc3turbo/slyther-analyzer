@@ -25,6 +25,7 @@ def sarif_document(findings: Iterable[Finding]) -> dict:
                 "ruleId": finding.rule_id,
                 "level": finding.level,
                 "message": {"text": finding.message},
+                "properties": {"confidence": finding.confidence},
                 "locations": [
                     {
                         "physicalLocation": {

@@ -20,6 +20,14 @@ inputs:
     description: Scan only files changed since the base revision
     required: false
     default: "true"
+  include-tests:
+    description: Include test and fixture sources
+    required: false
+    default: "true"
+  exclude-tests:
+    description: Skip test, fixture, benchmark, and testdata directories
+    required: false
+    default: "false"
 
 outputs:
   sarif:
@@ -45,6 +53,8 @@ runs:
         SLYTHER_BASE: ${{ github.event.pull_request.base.sha }}
         SLYTHER_HEAD: ${{ github.event.pull_request.head.sha }}
         SLYTHER_CHANGED_ONLY: ${{ inputs.changed-only }}
+        SLYTHER_INCLUDE_TESTS: ${{ inputs.include-tests }}
+        SLYTHER_EXCLUDE_TESTS: ${{ inputs.exclude-tests }}
       run: |
         set +e
         args=(agent "$SLYTHER_TARGET" --output "$SLYTHER_OUTPUT" --fail-on "$SLYTHER_FAIL_ON")
@@ -56,6 +66,9 @@ runs:
         fi
         if [ "$SLYTHER_CHANGED_ONLY" = "true" ]; then
           args+=(--changed-only)
+        fi
+        if [ "$SLYTHER_EXCLUDE_TESTS" = "true" ] || [ "$SLYTHER_INCLUDE_TESTS" = "false" ]; then
+          args+=(--exclude-tests)
         fi
         slyther-analyzer "${args[@]}"
         status=$?

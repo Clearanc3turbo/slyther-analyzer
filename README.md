@@ -7,6 +7,8 @@ Open-source Python static security scanner for smart contract and blockchain cod
 ```bash
 pip install slyther-analyzer
 slyther-analyzer scan benchmarks --format sarif --output results.sarif
+# Optional production-only scan
+slyther-analyzer scan . --exclude-tests --format sarif --output production.sarif
 pytest
 ```
 
@@ -18,6 +20,15 @@ pip install "slyther-analyzer[mcp]"
 
 Python 3.10 through 3.14 are supported and tested runtimes. The CLI uses exit code `0`
 for a clean scan, `1` when findings are present, and `2` for invalid targets.
+Directory scans include tests, fixtures, and benchmarks by default, preserving the
+original full-tree coverage. Use `--exclude-tests` for a production-only scan. Rules
+cover Solidity, Go, Python, Rust, JavaScript, and TypeScript. Findings are heuristic
+review candidates, not proof of exploitability.
+Findings in test, fixture, and benchmark paths remain visible but are reported as
+low-confidence notes rather than production-severity warnings.
+The analyzer also flags raw Solidity value transfers for reentrancy-wrapper review
+and wildcard network binds for authentication/firewall review. It reports these
+patterns; it does not rewrite contracts or secure a running node or network.
 
 ## GitHub Actions Agent
 
@@ -28,6 +39,7 @@ Use the repository as an agent in pull requests or pushes:
   with:
     target: .
     output: slyther-analyzer.sarif
+    include-tests: true # Optional: scan tests, fixtures, benchmarks, and testdata
 ```
 
 The agent scans changed source files on pull requests, writes a GitHub Step Summary,
@@ -61,7 +73,7 @@ finding counts, and a `verified` success marker.
 ## Layout
 
 - `src/slyther_analyzer/` — CLI entry point, heuristic rule scanner, and SARIF v2.1.0 emitter.
-- `benchmarks/` — Synthetic benchmark fixtures and expected results.
+- `benchmarks/` — Synthetic EVM and Cosmos benchmark fixtures and expected results.
 - `action.yml` and `.github/workflows/slyther-analyzer.yml` — GitHub Action and PR scanning workflow.
 - `tests/` — Regression tests for benchmark detection, SARIF structure, and CLI exit codes.
 

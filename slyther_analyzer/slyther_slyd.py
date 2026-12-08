@@ -376,6 +376,7 @@ class SlytherSlyd:
         (`forge test --invariant-runs ...` with `forge-std` suites).
         """
         report = VerificationReport(passed=True)
+        relevant_gate_ran = False
 
         analyzer_bin = self._resolve_analyzer_binary()
         if target_file.suffix == ".sol" and analyzer_bin:
@@ -386,6 +387,7 @@ class SlytherSlyd:
                 text=True,
                 shell=False,
             )
+            relevant_gate_ran = True
             report.metadata["analyzer_binary"] = Path(analyzer_bin).name
             if proc.returncode == 0:
                 report.analyzer_gate = "passed"
@@ -400,6 +402,8 @@ class SlytherSlyd:
                 text=True,
                 shell=False,
             )
+            if target_file.suffix == ".py":
+                relevant_gate_ran = True
             if proc.returncode == 0:
                 report.pytest_gate = "passed"
             else:
@@ -413,11 +417,18 @@ class SlytherSlyd:
                 text=True,
                 shell=False,
             )
+            relevant_gate_ran = True
             if proc.returncode == 0:
                 report.forge_gate = "passed"
             else:
                 report.forge_gate = f"failed: {proc.stdout.strip() or proc.stderr.strip()}"
                 report.passed = False
+
+        if not relevant_gate_ran:
+            report.passed = False
+            report.metadata["error"] = (
+                f"No relevant verification gates ran for {target_file.suffix or 'this file'}"
+            )
 
         return report
 

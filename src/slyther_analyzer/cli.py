@@ -30,6 +30,18 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--format", choices=("sarif", "text"), default="text")
     scan.add_argument("--output", help="write results to this file")
     scan.add_argument("--log-file", help="append structured audit records")
+    scan.add_argument(
+        "--include-tests",
+        action="store_true",
+        default=True,
+        help=argparse.SUPPRESS,
+    )
+    scan.add_argument(
+        "--exclude-tests",
+        dest="include_tests",
+        action="store_false",
+        help="skip test, fixture, benchmark, and testdata directories",
+    )
 
     agent = subcommands.add_parser(
         "agent",
@@ -42,6 +54,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--changed-only",
         action="store_true",
         help="scan only source files changed between base and head",
+    )
+    agent.add_argument(
+        "--include-tests",
+        action="store_true",
+        default=True,
+        help=argparse.SUPPRESS,
+    )
+    agent.add_argument(
+        "--exclude-tests",
+        dest="include_tests",
+        action="store_false",
+        help="skip test, fixture, benchmark, and testdata directories",
     )
     agent.add_argument(
         "--output",
@@ -67,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: target does not exist: {target}", file=sys.stderr)
             return 2
 
-        findings = scan_path(target)
+        findings = scan_path(target, include_tests=args.include_tests)
         if args.format == "sarif":
             rendered = dumps_sarif(findings)
         else:
@@ -108,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
             changed_only=args.changed_only,
             base=args.base,
             head=args.head,
+            include_tests=args.include_tests,
         )
         output = Path(args.output)
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -118,9 +143,16 @@ def main(argv: list[str] | None = None) -> int:
         write_github_outputs(str(output), findings)
         emit_github_annotations(findings)
 
-        should_fail = args.fail_on != "none" and bool(findings)
-        if should_fail and args.fail_on == "error":
-            should_fail = any(finding.level == "error" for finding in findings)
+        should_fail = (
+            args.fail_on == "error"
+            and any(finding.level == "error" for finding in findings)
+        ) or (
+            args.fail_on == "warning"
+            and any(
+                finding.level in {"warning", "error"}
+                for finding in findings
+            )
+        )
         status = 1 if should_fail else 0
         audit(
             "cli.agent",

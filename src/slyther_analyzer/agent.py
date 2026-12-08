@@ -6,16 +6,17 @@ import subprocess
 
 from .logging import audit
 
-from .scanner import Finding, scan_path
+from .scanner import SOURCE_SUFFIXES, Finding, is_test_source, scan_path
 
 
-SUPPORTED_SUFFIXES = {".sol", ".go", ".py", ".rs", ".js", ".ts"}
+SUPPORTED_SUFFIXES = SOURCE_SUFFIXES
 
 
 def changed_source_files(
     repository: Path,
     base: str | None = None,
     head: str | None = None,
+    include_tests: bool = True,
 ) -> list[Path]:
     """Return source files changed between Git revisions."""
     head = head or "HEAD"
@@ -36,11 +37,16 @@ def changed_source_files(
             capture_output=True,
             text=True,
         )
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return []
+    except (subprocess.CalledProcessError, FileNotFoundError) as error:
+        raise RuntimeError(
+            f"Unable to determine changed source files in {repository}"
+        ) from error
 
     files = []
     for name in result.stdout.splitlines():
+        relative = Path(name)
+        if not include_tests and is_test_source(relative):
+            continue
         path = root / name
         if path.suffix.lower() in SUPPORTED_SUFFIXES and path.is_file():
             files.append(path)
@@ -53,23 +59,21 @@ def scan_agent_target(
     changed_only: bool = False,
     base: str | None = None,
     head: str | None = None,
+    include_tests: bool = True,
 ) -> list[Finding]:
     """Scan a target, optionally restricting results to changed source files."""
     root = Path(target)
     if not changed_only:
-        return scan_path(root)
+        return scan_path(root, include_tests=include_tests)
 
-    repository = root if root.is_dir() else root.parent
+    repository = root.resolve() if root.is_dir() else root.resolve().parent
     findings = []
-    for path in changed_source_files(repository, base, head):
+    for path in changed_source_files(repository, base, head, include_tests):
         if root.is_file() and path != root.resolve():
             continue
         if root.is_dir() and not path.resolve().is_relative_to(root.resolve()):
             continue
-        try:
-            findings.extend(scan_path(path))
-        except (OSError, UnicodeDecodeError):
-            continue
+        findings.extend(scan_path(path))
     return sorted(
         set(findings),
         key=lambda finding: (finding.path, finding.line, finding.rule_id),
@@ -80,19 +84,21 @@ def markdown_summary(findings: list[Finding]) -> str:
     if not findings:
         return "## Slyther Agent\n\nNo security findings detected."
 
+    review_count = len(findings)
     lines = [
         "## Slyther Agent",
         "",
-        f"Found **{len(findings)}** potential security issue(s).",
+        f"Found **{review_count}** security review item(s).",
         "",
-        "| Severity | Location | Rule | Finding |",
-        "| --- | --- | --- | --- |",
+        "| Level | Confidence | Location | Rule | Finding |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for finding in findings:
         location = f"{finding.path}:{finding.line}"
         finding_text = finding.message.replace("|", "\\|").replace("\n", " ")
         lines.append(
-            f"| {finding.level} | `{location}` | `{finding.rule_id}` | {finding_text} |"
+            f"| {finding.level} | {finding.confidence} | `{location}` | "
+            f"`{finding.rule_id}` | {finding_text} |"
         )
     return "\n".join(lines)
 
@@ -130,7 +136,11 @@ def write_github_summary(findings: list[Finding]) -> None:
 
 def emit_github_annotations(findings: list[Finding]) -> None:
     for finding in findings:
-        command = "error" if finding.level == "error" else "warning"
+        command = {
+            "error": "error",
+            "warning": "warning",
+            "note": "notice",
+        }.get(finding.level, "warning")
         print(
             f"::{command} file={finding.path},line={finding.line},"
             f"title={finding.rule_id}::{finding.message}"

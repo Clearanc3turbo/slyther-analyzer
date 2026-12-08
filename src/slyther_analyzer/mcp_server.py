@@ -20,14 +20,14 @@ mcp = FastMCP(
 
 
 @mcp.tool()
-def scan_target(target: str) -> dict:
+def scan_target(target: str, include_tests: bool = True) -> dict:
     """Scan a file or directory and return findings as structured data."""
     path = Path(target)
     if not path.exists():
         audit("mcp.scan_target", "failure", target=target, error="target does not exist")
         return {"error": f"Target does not exist: {target}", "findings": []}
 
-    findings = scan_agent_target(path)
+    findings = scan_agent_target(path, include_tests=include_tests)
     audit("mcp.scan_target", "success", target=str(path), findings=len(findings))
     return {
         "summary": markdown_summary(findings),
@@ -39,6 +39,7 @@ def scan_target(target: str) -> dict:
                 "path": finding.path,
                 "line": finding.line,
                 "level": finding.level,
+                "confidence": finding.confidence,
                 "message": finding.message,
             }
             for finding in findings
@@ -52,6 +53,7 @@ def scan_changed_files(
     target: str,
     base: str | None = None,
     head: str | None = None,
+    include_tests: bool = True,
 ) -> dict:
     """Scan source files changed between two Git revisions."""
     path = Path(target)
@@ -64,6 +66,7 @@ def scan_changed_files(
         changed_only=True,
         base=base,
         head=head,
+        include_tests=include_tests,
     )
     audit(
         "mcp.scan_changed_files",
@@ -82,6 +85,7 @@ def scan_changed_files(
                 "path": finding.path,
                 "line": finding.line,
                 "level": finding.level,
+                "confidence": finding.confidence,
                 "message": finding.message,
             }
             for finding in findings
