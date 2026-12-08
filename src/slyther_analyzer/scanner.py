@@ -420,6 +420,7 @@ def scan_path(
 
         relative = path.as_posix()
         suffix = path.suffix.lower()
+        test_source = is_test_source(path)
         code = _mask_non_code(text, suffix)
         for rule in RULES:
             if suffix.lstrip(".") not in rule["ecosystem"]:
@@ -430,6 +431,11 @@ def scan_path(
                 matches = list(_rule_matches(rule, code))
             for start, _ in matches:
                 line = code.count("\n", 0, start) + 1
+                level = rule.get("level", "warning")
+                confidence = rule.get("confidence", "medium")
+                if test_source:
+                    level = "note"
+                    confidence = "low"
                 findings.append(
                     Finding(
                         rule_id=rule["id"],
@@ -438,8 +444,8 @@ def scan_path(
                         path=relative,
                         line=line,
                         message=f"{rule['title']}: {rule['description']}",
-                        level=rule.get("level", "warning"),
-                        confidence=rule.get("confidence", "medium"),
+                        level=level,
+                        confidence=confidence,
                     )
                 )
     return findings

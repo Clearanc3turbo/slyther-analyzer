@@ -92,6 +92,23 @@ def test_benchmark_directory_reports_all_supported_ecosystems():
     assert "SLYTHER-COSMOS-001" in rule_ids
     assert "SLYTHER-BTC-001" in rule_ids
     assert len(findings) == 4
+    assert all(finding.level == "note" for finding in findings)
+    assert all(finding.confidence == "low" for finding in findings)
+
+
+def test_findings_in_test_sources_are_low_confidence_notes(tmp_path):
+    source = tmp_path / "tests" / "TxOrigin.sol"
+    source.parent.mkdir()
+    source.write_text(
+        "contract Example { function f() external { require(tx.origin == owner); } }",
+        encoding="utf-8",
+    )
+
+    findings = scan_path(source)
+
+    assert len(findings) == 1
+    assert findings[0].level == "note"
+    assert findings[0].confidence == "low"
 
 
 @pytest.mark.parametrize(

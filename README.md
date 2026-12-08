@@ -24,6 +24,8 @@ Directory scans include tests, fixtures, and benchmarks by default, preserving t
 original full-tree coverage. Use `--exclude-tests` for a production-only scan. Rules
 cover Solidity, Go, Python, Rust, JavaScript, and TypeScript. Findings are heuristic
 review candidates, not proof of exploitability.
+Findings in test, fixture, and benchmark paths remain visible but are reported as
+low-confidence notes rather than production-severity warnings.
 The analyzer also flags raw Solidity value transfers for reentrancy-wrapper review
 and wildcard network binds for authentication/firewall review. It reports these
 patterns; it does not rewrite contracts or secure a running node or network.
