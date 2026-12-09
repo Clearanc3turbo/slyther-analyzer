@@ -97,6 +97,39 @@ contract SovereignERC20Test {
         require(!deployed, "pause roles were allowed to overlap");
     }
 
+    function testZeroCapIsRejected() external {
+        bool deployed;
+        try new SovereignERC20(
+            "Test Asset", "TST", 0, address(this), address(this), address(0xBEEF), address(0xCAFE), 2 days
+        ) {
+            deployed = true;
+        } catch {
+            deployed = false;
+        }
+
+        require(!deployed, "zero cap was accepted");
+    }
+
+    function testEmptyMetadataIsRejected() external {
+        bool emptyNameDeployed;
+        try new SovereignERC20("", "TST", CAP, address(this), address(this), address(0xBEEF), address(0xCAFE), 2 days) {
+            emptyNameDeployed = true;
+        } catch {
+            emptyNameDeployed = false;
+        }
+        require(!emptyNameDeployed, "empty name was accepted");
+
+        bool emptySymbolDeployed;
+        try new SovereignERC20(
+            "Test Asset", "", CAP, address(this), address(this), address(0xBEEF), address(0xCAFE), 2 days
+        ) {
+            emptySymbolDeployed = true;
+        } catch {
+            emptySymbolDeployed = false;
+        }
+        require(!emptySymbolDeployed, "empty symbol was accepted");
+    }
+
     function testAdminDelayCannotBeReducedBelowMinimum() external {
         SovereignERC20 token = _newToken();
         (bool success,) = address(token).call(abi.encodeCall(SovereignERC20.changeDefaultAdminDelay, (1 days)));

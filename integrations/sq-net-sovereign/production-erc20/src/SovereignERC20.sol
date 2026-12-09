@@ -16,6 +16,9 @@ contract SovereignERC20 is ERC20, ERC20Capped, ERC20Pausable, AccessControlDefau
     uint48 public constant MIN_DEFAULT_ADMIN_DELAY = 2 days;
 
     error ZeroRoleAddress();
+    error ZeroCap();
+    error EmptyTokenName();
+    error EmptyTokenSymbol();
     error AdminDelayTooShort(uint48 supplied, uint48 minimum);
     error PauseRolesMustBeDistinct();
 
@@ -29,6 +32,9 @@ contract SovereignERC20 is ERC20, ERC20Capped, ERC20Pausable, AccessControlDefau
         address initialUnpauser,
         uint48 initialAdminDelay
     ) ERC20(name_, symbol_) ERC20Capped(cap_) AccessControlDefaultAdminRules(initialAdminDelay, initialAdmin) {
+        if (bytes(name_).length == 0) revert EmptyTokenName();
+        if (bytes(symbol_).length == 0) revert EmptyTokenSymbol();
+        if (cap_ == 0) revert ZeroCap();
         if (
             initialAdmin == address(0) || initialMinter == address(0) || initialPauser == address(0)
                 || initialUnpauser == address(0)
