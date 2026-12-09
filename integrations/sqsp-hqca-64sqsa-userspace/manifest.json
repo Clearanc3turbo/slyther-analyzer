@@ -1,0 +1,21 @@
+{
+  "profile": "SQSP-HQCA-64SQSA",
+  "total_agents": 64,
+  "mode": "userspace",
+  "zero_dev_shm": true,
+  "bare_metal_mmio": false,
+  "persistence": "local_sqlite_wal",
+  "lattice_stages": 56,
+  "stage_breakdown": {
+    "18D": 18,
+    "18G": 18,
+    "20TS": 20
+  },
+  "open_agent_slots": 4,
+  "multi_wallet_and_field_proof_cycles": 60,
+  "sources": [
+    "src/sqsp_hqca_64sqsa.rs",
+    "src/sqsp_hqca_64sqsa_pipeline.py",
+    "README.md"
+  ]
+}

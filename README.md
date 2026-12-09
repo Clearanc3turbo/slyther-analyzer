@@ -76,6 +76,7 @@ finding counts, and a `verified` success marker.
 - `benchmarks/` — Synthetic EVM and Cosmos benchmark fixtures and expected results.
 - `action.yml` and `.github/workflows/slyther-analyzer.yml` — GitHub Action and PR scanning workflow.
 - `tests/` — Regression tests for benchmark detection, SARIF structure, and CLI exit codes.
+- `integrations/` — Manifest-driven reference integration control plane; audit all registered components with `slyther-analyzer integrations`. See [integrations/README.md](integrations/README.md).
 
 ## License
 

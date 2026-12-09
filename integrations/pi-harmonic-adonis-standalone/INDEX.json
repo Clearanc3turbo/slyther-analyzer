@@ -1,0 +1,15 @@
+{
+  "bundle_name": "pi_harmonic_adonis_standalone",
+  "version": "2026.12.08",
+  "standalone": true,
+  "constraints": {
+    "offline_local_first": true,
+    "uses_dev_shm": false,
+    "external_network_calls": false
+  },
+  "files": [
+    "pi_harmonic_adonis_rail.py",
+    "README_PI_SANDBOX.md",
+    "INDEX.json"
+  ]
+}

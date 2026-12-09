@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Slyther Analyzer",
+          "version": "1.0.1",
+          "rules": [
+            {
+              "id": "SLYTHER-EVM-004",
+              "name": "SLYTHER-EVM-004",
+              "shortDescription": {
+                "text": "External value transfer requires wrapper review"
+              },
+              "fullDescription": {
+                "text": "Review checks-effects-interactions ordering and a reentrancy guard around this external value transfer."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "SLYTHER-EVM-001",
+              "name": "SLYTHER-EVM-001",
+              "shortDescription": {
+                "text": "tx.origin comparison requires authorization review"
+              },
+              "fullDescription": {
+                "text": "tx.origin is unsuitable for authorization because intermediary contracts can trigger calls."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "SLYTHER-EVM-004",
+          "level": "note",
+          "message": {
+            "text": "External value transfer requires wrapper review: Review checks-effects-interactions ordering and a reentrancy guard around this external value transfer."
+          },
+          "properties": {
+            "confidence": "low"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "forge-std/src/StdCheats.sol"
+                },
+                "region": {
+                  "startLine": 293
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SLYTHER-EVM-004",
+          "level": "note",
+          "message": {
+            "text": "External value transfer requires wrapper review: Review checks-effects-interactions ordering and a reentrancy guard around this external value transfer."
+          },
+          "properties": {
+            "confidence": "low"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "forge-std/src/StdCheats.sol"
+                },
+                "region": {
+                  "startLine": 913
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SLYTHER-EVM-001",
+          "level": "note",
+          "message": {
+            "text": "tx.origin comparison requires authorization review: tx.origin is unsuitable for authorization because intermediary contracts can trigger calls."
+          },
+          "properties": {
+            "confidence": "low"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "forge-std/test/StdCheats.t.sol"
+                },
+                "region": {
+                  "startLine": 627
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SLYTHER-EVM-001",
+          "level": "note",
+          "message": {
+            "text": "tx.origin comparison requires authorization review: tx.origin is unsuitable for authorization because intermediary contracts can trigger calls."
+          },
+          "properties": {
+            "confidence": "low"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "forge-std/test/StdCheats.t.sol"
+                },
+                "region": {
+                  "startLine": 632
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

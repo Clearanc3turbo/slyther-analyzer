@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "architecture": {
+    "name": "Slyther Analyzer Reference Integration Plane",
+    "purpose": "Provide one catalog and static-audit boundary for the supplied independent prototypes.",
+    "flow": [
+      "Reference source bundles remain isolated under integrations/.",
+      "This manifest assigns each bundle a component id, layer, and review-only runtime status.",
+      "slyther-analyzer integrations scans every registered component with the shared rule engine.",
+      "JSON or SARIF output is reviewed by a human before any component is separately adopted."
+    ],
+    "shared_runtime": false,
+    "transaction_dispatch": false,
+    "external_network_access": false,
+    "key_material_access": false
+  },
+  "components": [
+    {
+      "id": "sqbtc-multi-rail",
+      "name": "SQBTC multi-rail prototype",
+      "layer": "policy-and-transport-reference",
+      "runtime": "reference_only",
+      "path": "sqbtc-multi-rail"
+    },
+    {
+      "id": "sq-net-sovereign",
+      "name": "SQ-NET cipher, wallet, and minting references",
+      "layer": "cryptography-and-asset-reference",
+      "runtime": "reference_only",
+      "path": "sq-net-sovereign",
+      "scan_paths": [
+        "cipher",
+        "minting",
+        "wallet"
+      ]
+    },
+    {
+      "id": "sovereign-erc20-reference",
+      "name": "Capped OpenZeppelin-based ERC-20 issuance reference",
+      "layer": "evm-token-contract",
+      "runtime": "local-test-only",
+      "path": "sq-net-sovereign/production-erc20",
+      "scan_paths": [
+        "src",
+        "test"
+      ]
+    },
+    {
+      "id": "sqbtc-rust-go-stack-v3",
+      "name": "SQBTC Rust/Go stack v3",
+      "layer": "replan-service-reference",
+      "runtime": "reference_only",
+      "path": "sqbtc-rust-go-stack-v3"
+    },
+    {
+      "id": "sqbtc-rust-go-stack-classical-v6",
+      "name": "SQBTC classical Rust/Go stack v6",
+      "layer": "replan-service-reference",
+      "runtime": "reference_only",
+      "path": "sqbtc-rust-go-stack-classical-v6"
+    },
+    {
+      "id": "pi-harmonic-adonis-standalone",
+      "name": "Standalone Pi harmonic sandbox",
+      "layer": "sandbox-policy-reference",
+      "runtime": "reference_only",
+      "path": "pi-harmonic-adonis-standalone"
+    },
+    {
+      "id": "pi-harmonic-adonis-rail-v2",
+      "name": "Pi harmonic rail v2",
+      "layer": "sandbox-policy-reference",
+      "runtime": "reference_only",
+      "path": "pi-harmonic-adonis-rail-v2"
+    },
+    {
+      "id": "sqsp-hqca-64sqsa-userspace",
+      "name": "SQSP-HQCA-64SQSA userspace pipeline",
+      "layer": "artifact-pipeline-reference",
+      "runtime": "reference_only",
+      "path": "sqsp-hqca-64sqsa-userspace"
+    }
+  ]
+}

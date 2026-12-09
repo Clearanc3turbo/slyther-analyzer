@@ -1,0 +1,12 @@
+{
+  "package": "pi_harmonic_adonis_rail_v2",
+  "version": "2026.12.08-v2",
+  "offline_local_first": true,
+  "uses_dev_shm": false,
+  "external_network_calls": false,
+  "wal_table": "pi_rail_remediation_log",
+  "files": [
+    "pi_harmonic_adonis_rail_v2.py",
+    "INDEX.json"
+  ]
+}

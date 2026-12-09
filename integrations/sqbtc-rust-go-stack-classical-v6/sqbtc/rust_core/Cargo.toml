@@ -1,0 +1,23 @@
+[package]
+name = "sqbtc_core"
+version = "0.6.0"
+edition = "2021"
+
+[lib]
+name = "sqbtc_core"
+crate-type = ["staticlib", "rlib"]
+
+[[bin]]
+name = "sqbtc_worker"
+path = "src/bin/sqbtc_worker.rs"
+
+[dependencies]
+libc = "0.2"
+ml-dsa = "0.0.4"
+rand_core = { version = "0.6", features = ["getrandom"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

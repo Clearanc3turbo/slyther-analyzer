@@ -1,11 +1,13 @@
 """Command-line interface for Slyther Analyzer."""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from . import __version__
 from .logging import audit
+from .integrations import audit_integrations
 from .agent import (
     emit_github_annotations,
     markdown_summary,
@@ -79,11 +81,107 @@ def build_parser() -> argparse.ArgumentParser:
         help="exit non-zero when findings meet this severity",
     )
     agent.add_argument("--log-file", help="append structured audit records")
+
+    integrations = subcommands.add_parser(
+        "integrations",
+        help="audit isolated reference components from an integration manifest",
+    )
+    integrations.add_argument(
+        "manifest",
+        nargs="?",
+        default="integrations/manifest.json",
+        help="integration manifest path (default: integrations/manifest.json)",
+    )
+    integrations.add_argument(
+        "--format",
+        choices=("json", "sarif", "text"),
+        default="json",
+    )
+    integrations.add_argument("--output", help="write results to this file")
+    integrations.add_argument(
+        "--exclude-tests",
+        action="store_true",
+        help="skip test, fixture, benchmark, and testdata directories",
+    )
+    integrations.add_argument("--log-file", help="append structured audit records")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "integrations":
+        manifest = Path(args.manifest)
+        target = manifest.parent
+        try:
+            report = audit_integrations(
+                manifest,
+                include_tests=not args.exclude_tests,
+            )
+            findings = report["findings"]
+            if args.format == "sarif":
+                rendered = dumps_sarif(findings)
+            elif args.format == "text":
+                rendered = (
+                    "\n".join(
+                        f"{finding.path}:{finding.line}: "
+                        f"[{finding.rule_id}] {finding.message}"
+                        for finding in findings
+                    )
+                    + ("\n" if findings else "No findings.\n")
+                )
+            else:
+                rendered = json.dumps(
+                    {
+                        "architecture": report["architecture"],
+                        "finding_count": report["finding_count"],
+                        "components": [
+                            {
+                                **{
+                                    key: value
+                                    for key, value in component.items()
+                                    if key != "findings"
+                                },
+                                "findings": component["findings"],
+                            }
+                            for component in report["components"]
+                        ],
+                    },
+                    indent=2,
+                    sort_keys=True,
+                ) + "\n"
+
+            if args.output:
+                output = Path(args.output)
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_text(rendered, encoding="utf-8")
+            else:
+                sys.stdout.write(rendered)
+        except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as error:
+            audit(
+                "cli.integrations",
+                "failure",
+                target=str(target),
+                error=f"{type(error).__name__}: {error}",
+                log_file=args.log_file,
+            )
+            raise
+
+        status = 1 if findings else 0
+        audit(
+            "cli.integrations",
+            "success",
+            target=str(target),
+            findings=len(findings),
+            output=str(output) if args.output else None,
+            metadata={
+                "component_count": len(report["components"]),
+                "exit_code": status,
+                "format": args.format,
+            },
+            log_file=args.log_file,
+        )
+        return status
+
     if args.command == "scan":
         target = Path(args.target)
         if not target.exists():
