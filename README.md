@@ -35,7 +35,7 @@ patterns; it does not rewrite contracts or secure a running node or network.
 Use the repository as an agent in pull requests or pushes:
 
 ```yaml
-- uses: dreid666/slyther-analyzer@main
+- uses: Clearanc3turbo/slyther-analyzer@main
   with:
     target: .
     output: slyther-analyzer.sarif
