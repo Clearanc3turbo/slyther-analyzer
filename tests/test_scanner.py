@@ -400,6 +400,21 @@ def test_scan_fails_explicitly_for_invalid_source_encoding(tmp_path):
         scan_path(source)
 
 
+def test_cli_audits_scan_failures_before_reraising(tmp_path):
+    source = tmp_path / "invalid.sol"
+    source.write_bytes(b"contract \xff {}")
+    log_file = tmp_path / "audit.jsonl"
+
+    with pytest.raises(UnicodeDecodeError):
+        main(["scan", str(source), "--log-file", str(log_file)])
+
+    record = json.loads(log_file.read_text(encoding="utf-8").strip())
+    assert record["operation"] == "cli.scan"
+    assert record["status"] == "failure"
+    assert record["verified"] is False
+    assert "UnicodeDecodeError" in record["error"]
+
+
 def test_changed_file_scan_reports_git_errors(tmp_path):
     from slyther_analyzer.agent import scan_agent_target
 
@@ -481,6 +496,17 @@ def test_audit_log_verifies_target_and_output(tmp_path):
     assert len(record["target_sha256"]) == 64
     assert len(record["output_sha256"]) == 64
     assert record["findings"] == 1
+    assert record["metadata"]["levels"] == {"warning": 1}
+    assert record["metadata"]["rules"] == {"SLYTHER-EVM-001": 1}
+    assert record["metadata"]["finding_details"] == [
+        {
+            "rule_id": "SLYTHER-EVM-001",
+            "path": str(target),
+            "line": 1,
+            "level": "warning",
+            "confidence": "medium",
+        }
+    ]
 
 
 def test_slyd_verification_fails_when_all_gates_are_skipped(tmp_path, monkeypatch):

@@ -1,6 +1,7 @@
 """Command-line interface for Slyther Analyzer."""
 
 import argparse
+from collections import Counter
 import json
 import sys
 from pathlib import Path
@@ -16,7 +17,30 @@ from .agent import (
     write_github_summary,
 )
 from .sarif import dumps_sarif
-from .scanner import scan_path
+from .scanner import Finding, scan_path
+
+
+def _finding_summary(
+    findings: list[Finding],
+) -> dict[str, object]:
+    return {
+        "levels": dict(
+            sorted(Counter(finding.level for finding in findings).items())
+        ),
+        "rules": dict(
+            sorted(Counter(finding.rule_id for finding in findings).items())
+        ),
+        "finding_details": [
+            {
+                "rule_id": finding.rule_id,
+                "path": finding.path,
+                "line": finding.line,
+                "level": finding.level,
+                "confidence": finding.confidence,
+            }
+            for finding in findings
+        ],
+    }
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -189,24 +213,35 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: target does not exist: {target}", file=sys.stderr)
             return 2
 
-        findings = scan_path(target, include_tests=args.include_tests)
-        if args.format == "sarif":
-            rendered = dumps_sarif(findings)
-        else:
-            if findings:
-                rendered = "\n".join(
-                    f"{finding.path}:{finding.line}: [{finding.rule_id}] {finding.message}"
-                    for finding in findings
-                ) + "\n"
+        try:
+            findings = scan_path(target, include_tests=args.include_tests)
+            if args.format == "sarif":
+                rendered = dumps_sarif(findings)
             else:
-                rendered = "No findings.\n"
+                if findings:
+                    rendered = "\n".join(
+                        f"{finding.path}:{finding.line}: "
+                        f"[{finding.rule_id}] {finding.message}"
+                        for finding in findings
+                    ) + "\n"
+                else:
+                    rendered = "No findings.\n"
 
-        if args.output:
-            output = Path(args.output)
-            output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(rendered, encoding="utf-8")
-        else:
-            sys.stdout.write(rendered)
+            if args.output:
+                output = Path(args.output)
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_text(rendered, encoding="utf-8")
+            else:
+                sys.stdout.write(rendered)
+        except (OSError, RuntimeError, ValueError) as error:
+            audit(
+                "cli.scan",
+                "failure",
+                target=str(target),
+                error=f"{type(error).__name__}: {error}",
+                log_file=args.log_file,
+            )
+            raise
         status = 1 if findings else 0
         audit(
             "cli.scan",
@@ -214,7 +249,11 @@ def main(argv: list[str] | None = None) -> int:
             target=str(target),
             findings=len(findings),
             output=str(output) if args.output else None,
-            metadata={"format": args.format, "exit_code": status},
+            metadata={
+                "format": args.format,
+                "exit_code": status,
+                **_finding_summary(findings),
+            },
             log_file=args.log_file,
         )
         return status
@@ -225,21 +264,31 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: target does not exist: {target}", file=sys.stderr)
             return 2
 
-        findings = scan_agent_target(
-            target,
-            changed_only=args.changed_only,
-            base=args.base,
-            head=args.head,
-            include_tests=args.include_tests,
-        )
-        output = Path(args.output)
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(dumps_sarif(findings), encoding="utf-8")
+        try:
+            findings = scan_agent_target(
+                target,
+                changed_only=args.changed_only,
+                base=args.base,
+                head=args.head,
+                include_tests=args.include_tests,
+            )
+            output = Path(args.output)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(dumps_sarif(findings), encoding="utf-8")
 
-        print(markdown_summary(findings))
-        write_github_summary(findings)
-        write_github_outputs(str(output), findings)
-        emit_github_annotations(findings)
+            print(markdown_summary(findings))
+            write_github_summary(findings)
+            write_github_outputs(str(output), findings)
+            emit_github_annotations(findings)
+        except (OSError, RuntimeError, ValueError) as error:
+            audit(
+                "cli.agent",
+                "failure",
+                target=str(target),
+                error=f"{type(error).__name__}: {error}",
+                log_file=args.log_file,
+            )
+            raise
 
         should_fail = (
             args.fail_on == "error"
@@ -258,7 +307,11 @@ def main(argv: list[str] | None = None) -> int:
             target=str(target),
             findings=len(findings),
             output=str(output),
-            metadata={"changed_only": args.changed_only, "exit_code": status},
+            metadata={
+                "changed_only": args.changed_only,
+                "exit_code": status,
+                **_finding_summary(findings),
+            },
             log_file=args.log_file,
         )
         return status
