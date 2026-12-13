@@ -1,0 +1,16 @@
+{
+  "name": "slyther-sovereign-erc20",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Auditable capped ERC-20 reference contract",
+  "scripts": {
+    "compile": "forge build",
+    "test": "forge test"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.4.0"
+  },
+  "devDependencies": {
+    "@foundry-rs/forge": "1.7.1"
+  }
+}

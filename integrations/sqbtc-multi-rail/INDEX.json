@@ -1,0 +1,15 @@
+{
+  "bundle_name": "sqbtc_multi_rail_bundle",
+  "version": "2026.12.08",
+  "constraints": {
+    "offline_local_first": true,
+    "uses_dev_shm": false,
+    "external_network_calls": false
+  },
+  "files": [
+    "unified_multi_rail_chaos.py",
+    "SOURCES.md",
+    "EXCHANGE_READINESS_ROADMAP.md",
+    "INDEX.json"
+  ]
+}

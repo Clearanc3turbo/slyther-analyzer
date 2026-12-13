@@ -6,7 +6,7 @@ tags:
 - git
 - pattern
 created: 2026-11-26
-updated: 2026-11-29
+updated: 2026-12-09
 filenames:
 - README.md
 - src/slyther_analyzer/cli.py
@@ -15,7 +15,7 @@ kind: pattern
 status: proposed
 superseded_by: null
 deprecated_at: null
-review_after: 2026-11-29
+review_after: 2026-12-09
 source_chat_id: null
 created_at: 2026-11-26T12:31:35.267523187+00:00
 summary: null
@@ -36,7 +36,8 @@ last_injected_at: null
 dismissed_count: 0
 source_content_hash: 9e5cd8c7491b8d3fd916dd448930b88cca39303114c8f5df7289bcce1ee77990
 review_needed: true
-occurrences: 0
+occurrences: 3
+last_observed: 2026-12-08T11:53:32.481424226+00:00
 ---
 
 Git co-change pattern: README.md + src/slyther_analyzer/cli.py
