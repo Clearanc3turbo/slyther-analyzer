@@ -1,0 +1,19 @@
+{
+  "name": "Post Quantum",
+  "description": "ERC-721 NFT carrying an externally supplied SPHINCS+ signature.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Post-quantum algorithm",
+      "value": "SPHINCS+"
+    },
+    {
+      "trait_type": "Signature storage",
+      "value": "on-chain"
+    },
+    {
+      "trait_type": "Network",
+      "value": "Ethereum Sepolia"
+    }
+  ]
+}
