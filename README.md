@@ -70,6 +70,31 @@ slyther-analyzer agent benchmarks --log-file audit.jsonl
 Records include UTC timestamps, operation/status, target and output SHA-256 hashes,
 finding counts, and a `verified` success marker.
 
+## Post-quantum ERC-721 mint
+
+The `contracts/PostQuantumERC721.sol` contract provides owner-controlled ERC-721
+minting and stores an externally generated SPHINCS+ signature on-chain for each
+token. `metadata/post-quantum.json` is the fixed metadata document used by the
+contract.
+
+Deployment and minting use Foundry and require a Sepolia RPC URL plus an account
+private key supplied through environment variables; private keys are never written
+to repository files:
+
+```bash
+SEPOLIA_RPC_URL=https://ethereum-sepolia.example \
+DEPLOYER_PRIVATE_KEY="$DEPLOYER_PRIVATE_KEY" \
+RECIPIENT=0x0000000000000000000000000000000000000000 \
+METADATA_URI=https://example.com/post-quantum.json \
+SPHINCS_SIGNATURE_HEX=0x00 \
+CONTRACT_ADDRESS=0x0000000000000000000000000000000000 \
+./scripts/mint-post-quantum.sh
+```
+
+Do not use the placeholder recipient or signature values. Generate a real
+SPHINCS+ signature off-chain, publish real metadata, and set `CONTRACT_ADDRESS`
+after deployment. Omit `CONTRACT_ADDRESS` on the first run to deploy the contract.
+
 ## Layout
 
 - `src/slyther_analyzer/` — CLI entry point, heuristic rule scanner, and SARIF v2.1.0 emitter.
