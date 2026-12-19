@@ -1,0 +1,6 @@
+[profile.default]
+src = "contracts"
+script = "script"
+test = "test"
+out = "out"
+libs = ["lib"]
