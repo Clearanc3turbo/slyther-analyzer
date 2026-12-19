@@ -6,7 +6,7 @@ tags:
 - git
 - hotspot
 created: 2026-11-26
-updated: 2026-11-29
+updated: 2026-12-08
 filenames:
 - tests/test_scanner.py
 links: []
@@ -14,7 +14,7 @@ kind: code
 status: proposed
 superseded_by: null
 deprecated_at: null
-review_after: 2026-11-29
+review_after: 2026-12-08
 source_chat_id: null
 created_at: 2026-11-26T12:21:33.859190253+00:00
 summary: null

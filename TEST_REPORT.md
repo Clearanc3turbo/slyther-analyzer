@@ -1,6 +1,6 @@
 # Test Run Report
 
-- Repository: `dreid666/slyther-analyzer`
+- Repository: `Clearanc3turbo/slyther-analyzer`
 - Checked: 2026-11-26
 - Status: **Passing**
 - Results: **14 passed**

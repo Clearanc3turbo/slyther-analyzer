@@ -12,6 +12,10 @@ inputs:
     description: SARIF output path
     required: true
     default: slyther-analyzer.sarif
+  audit-log:
+    description: Path for the detailed JSONL audit log
+    required: false
+    default: slyther-analyzer-audit.jsonl
   fail-on:
     description: Exit non-zero for none, warning, or error findings
     required: false
@@ -36,6 +40,9 @@ outputs:
   findings:
     description: Number of security findings detected
     value: ${{ steps.scan.outputs.findings }}
+  audit-log:
+    description: Path to the generated audit log
+    value: ${{ inputs.audit-log }}
 
 runs:
   using: composite
@@ -49,6 +56,7 @@ runs:
       env:
         SLYTHER_TARGET: ${{ inputs.target }}
         SLYTHER_OUTPUT: ${{ inputs.output }}
+        SLYTHER_AUDIT_LOG: ${{ inputs.audit-log }}
         SLYTHER_FAIL_ON: ${{ inputs.fail-on }}
         SLYTHER_BASE: ${{ github.event.pull_request.base.sha }}
         SLYTHER_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -58,6 +66,9 @@ runs:
       run: |
         set +e
         args=(agent "$SLYTHER_TARGET" --output "$SLYTHER_OUTPUT" --fail-on "$SLYTHER_FAIL_ON")
+        if [ -n "$SLYTHER_AUDIT_LOG" ]; then
+          args+=(--log-file "$SLYTHER_AUDIT_LOG")
+        fi
         if [ -n "$SLYTHER_BASE" ]; then
           args+=(--base "$SLYTHER_BASE")
         fi
@@ -72,6 +83,6 @@ runs:
         fi
         slyther-analyzer "${args[@]}"
         status=$?
-        if [ "$status" -gt 1 ]; then
+        if [ "$status" -ne 0 ]; then
           exit "$status"
         fi

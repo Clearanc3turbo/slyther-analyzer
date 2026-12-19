@@ -35,7 +35,7 @@ patterns; it does not rewrite contracts or secure a running node or network.
 Use the repository as an agent in pull requests or pushes:
 
 ```yaml
-- uses: dreid666/slyther-analyzer@main
+- uses: Clearanc3turbo/slyther-analyzer@main
   with:
     target: .
     output: slyther-analyzer.sarif
@@ -44,6 +44,9 @@ Use the repository as an agent in pull requests or pushes:
 
 The agent scans changed source files on pull requests, writes a GitHub Step Summary,
 publishes workflow annotations, and returns the SARIF path plus finding count as outputs.
+On each push, the repository workflow uploads the SARIF results and a detailed JSONL
+audit log as downloadable artifacts. The MCP test dependency is installed in CI so its
+integration test runs rather than being skipped.
 
 ## MCP Agent
 
@@ -70,6 +73,29 @@ slyther-analyzer agent benchmarks --log-file audit.jsonl
 Records include UTC timestamps, operation/status, target and output SHA-256 hashes,
 finding counts, and a `verified` success marker.
 
+## Local webhook ledger foundation
+
+The optional local foundation for the AegisHeal CI roadmap verifies GitHub's
+`X-Hub-Signature-256` header before recording a delivery. It uses a persistent
+SQLite database in WAL mode, rejects reused delivery IDs with different content,
+and verifies a SHA-256 hash chain over the stored payloads:
+
+```python
+from slyther_analyzer.webhook_ledger import SQLiteWebhookLedger
+
+ledger = SQLiteWebhookLedger("aegisheal-webhooks.sqlite3", secret)
+is_new = ledger.accept_delivery(
+    delivery_id,
+    event_type,
+    raw_request_body,
+    signature_header,
+)
+ledger.verify_chain()
+```
+
+This is a storage and verification library only; it does not start an HTTP server,
+exchange GitHub tokens, or publish changes. Keep the webhook secret outside the
+repository and the ledger file on persistent local storage.
 ## Post-quantum ERC-721 mint
 
 The `contracts/PostQuantumERC721.sol` contract provides owner-controlled ERC-721
@@ -101,6 +127,7 @@ after deployment. Omit `CONTRACT_ADDRESS` on the first run to deploy the contrac
 - `benchmarks/` — Synthetic EVM and Cosmos benchmark fixtures and expected results.
 - `action.yml` and `.github/workflows/slyther-analyzer.yml` — GitHub Action and PR scanning workflow.
 - `tests/` — Regression tests for benchmark detection, SARIF structure, and CLI exit codes.
+- `integrations/` — Manifest-driven reference integration control plane; audit all registered components with `slyther-analyzer integrations`. See [integrations/README.md](integrations/README.md).
 
 ## License
 

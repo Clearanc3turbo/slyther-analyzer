@@ -14,7 +14,7 @@ authors = [
     {name = "Daniel James Reid"}
 ]
 keywords = ["security", "smart-contracts", "sarif", "evm", "cosmos", "bitcoin"]
-urls = {Homepage = "https://github.com/dreid666/slyther-analyzer", Repository = "https://github.com/dreid666/slyther-analyzer", Issues = "https://github.com/dreid666/slyther-analyzer/issues"}
+urls = {Homepage = "https://github.com/Clearanc3turbo/slyther-analyzer", Repository = "https://github.com/Clearanc3turbo/slyther-analyzer", Issues = "https://github.com/Clearanc3turbo/slyther-analyzer/issues"}
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
